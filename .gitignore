@@ -1,0 +1,29 @@
+# SSH keys
+*.pem
+*.key
+*.pub
+
+# Kubernetes credentials
+admin.conf
+kubeconfig
+*.kubeconfig
+.kube/
+
+# Ansible
+*.retry
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+ansible-venv/
+
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# OS
+.DS_Store
+Thumbs.db
