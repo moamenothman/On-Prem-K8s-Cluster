@@ -1,0 +1,17 @@
+---
+ansible_user: mo
+ansible_python_interpreter: /usr/bin/python3
+ansible_ssh_private_key_file: "{{ lookup('env', 'HOME') }}/.ssh/onprem-k8s"
+
+kubernetes_minor_version: "1.37"
+kubernetes_version: "v1.37.3"
+kubernetes_pod_subnet: "192.168.0.0/16"
+kubernetes_api_port: 6443
+kubernetes_api_endpoint: "192.168.1.13"
+kubernetes_api_endpoint_url: "https://192.168.1.13:6443"
+kubernetes_local_kubeconfig: "{{ lookup('env', 'HOME') }}/.kube/onprem-k8s/config"
+
+calico_version: "v3.33.1"
+calico_manifest_url: "https://raw.githubusercontent.com/projectcalico/calico/{{ calico_version }}/manifests/calico.yaml"
+
+kubernetes_primary_control_plane: control-plane-1

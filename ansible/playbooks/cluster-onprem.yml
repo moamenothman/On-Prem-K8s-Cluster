@@ -1,0 +1,80 @@
+---
+- name: Initialize VMware Kubernetes control plane
+  hosts: control_plane
+  become: true
+  serial: 1
+  vars:
+    kubernetes_nodes_to_join: []
+  tasks:
+    - name: Validate primary control plane
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname == kubernetes_primary_control_plane
+          - kubernetes_api_endpoint == private_ip
+        fail_msg: "Invalid VMware control-plane configuration."
+
+    - name: Initialize Kubernetes control plane
+      ansible.builtin.include_role:
+        name: kubeadm_init
+
+- name: Generate worker join credentials
+  hosts: control_plane
+  become: true
+  vars:
+    kubernetes_nodes_to_join: []
+  tasks:
+    - name: Generate kubeadm join credentials
+      ansible.builtin.include_role:
+        name: kubeadm_init
+        tasks_from: secrets.yml
+
+- name: Join VMware worker nodes
+  hosts: workers
+  become: true
+  serial: 1
+  tasks:
+    - name: Check whether worker is already joined
+      ansible.builtin.stat:
+        path: /etc/kubernetes/kubelet.conf
+      register: worker_kubelet_config
+
+    - name: Join worker to Kubernetes
+      ansible.builtin.include_role:
+        name: kubeadm_join
+      vars:
+        kubeadm_join_as_control_plane: false
+      when: not worker_kubelet_config.stat.exists
+
+- name: Verify VMware Kubernetes cluster
+  hosts: control_plane
+  become: true
+  tasks:
+    - name: Wait for all nodes to become Ready
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - --kubeconfig
+          - /etc/kubernetes/admin.conf
+          - wait
+          - --for=condition=Ready
+          - node
+          - --all
+          - --timeout=10m
+      changed_when: false
+
+    - name: Display cluster nodes
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - --kubeconfig
+          - /etc/kubernetes/admin.conf
+          - get
+          - nodes
+          - -o
+          - wide
+      register: cluster_nodes
+      changed_when: false
+
+    - name: Show cluster nodes
+      ansible.builtin.debug:
+        var: cluster_nodes.stdout_lines

@@ -1,0 +1,8 @@
+---
+- name: Prepare on-premises Kubernetes nodes
+  hosts: kubernetes
+  become: true
+  roles:
+    - common
+    - containerd
+    - kubernetes
